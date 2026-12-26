@@ -1,5 +1,6 @@
 using SharpGLTF.Schema2;
 using T3.Core.Rendering;
+using T3.Core.Resource;
 using T3.Core.Utils.Math3d;
 
 namespace Lib.mesh.@_;
@@ -12,28 +13,29 @@ internal sealed class LoadGltf : Instance<LoadGltf>, IDescriptiveFilename, IStat
 
     public LoadGltf()
     {
+        _modelResource = new Resource<ModelRoot>(Path, TryLoadModel, allowDisposal: false);
+        _modelResource.AddDependentSlots(Data);
         Data.UpdateAction += Update;
     }
 
     private void Update(EvaluationContext context)
     {
-        var pathChanged = Path.DirtyFlag.IsDirty;
-        var childIndexChanged = ChildIndex.DirtyFlag.IsDirty;
-
         var childIndex = ChildIndex.GetValue(context);
 
-        if (pathChanged || childIndexChanged)
+        var model = _modelResource.GetValue(context);
+        if (model == null)
         {
-            var path = Path.GetValue(context);
-            if (!TryGetFilePath(path, out var fullPath))
-            {
-                ShowError($"Gltf File not found: {path}");
-                return;
-            }
+            _lastErrorMessage = $"Failed loading gltf: {Path.Value}";
+            return;
+        }
+
+        if (!ReferenceEquals(model, _lastModel) || childIndex != _lastChildIndex)
+        {
+            _lastModel = model;
+            _lastChildIndex = childIndex;
 
             try
             {            
-                var model = ModelRoot.Load(fullPath);
                 _lastErrorMessage = null;
                 UpdateBuffers(model, childIndex);
             }
@@ -42,6 +44,13 @@ internal sealed class LoadGltf : Instance<LoadGltf>, IDescriptiveFilename, IStat
                 ShowError($"Failed loading gltf: {e.Message}");
             }
         }
+    }
+
+    private static bool TryLoadModel(FileResource file, ModelRoot currentValue, out ModelRoot newValue, out string failureReason)
+    {
+        newValue = ModelRoot.Load(file.AbsolutePath);
+        failureReason = null;
+        return true;
     }
 
     private void ShowError(string message)
@@ -60,7 +69,9 @@ internal sealed class LoadGltf : Instance<LoadGltf>, IDescriptiveFilename, IStat
         }
 
         var child = children[childIndex];
+        var previous = Data.Value;
         Data.Value = GenerateMeshDataFromGltfChild(child);
+        previous?.Dispose();
     }
     
     private MeshBuffers GenerateMeshDataFromGltfChild(Node child)
@@ -222,4 +233,7 @@ internal sealed class LoadGltf : Instance<LoadGltf>, IDescriptiveFilename, IStat
     }
 
     private string _lastErrorMessage;
+    private readonly Resource<ModelRoot> _modelResource;
+    private ModelRoot _lastModel;
+    private int _lastChildIndex;
 }

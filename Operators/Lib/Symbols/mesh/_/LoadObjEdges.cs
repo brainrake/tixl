@@ -1,4 +1,5 @@
 using T3.Core.Rendering;
+using T3.Core.Resource;
 
 namespace Lib.mesh.@_;
 
@@ -10,26 +11,21 @@ internal sealed class LoadObjEdges : Instance<LoadObjEdges>, IDescriptiveFilenam
 
     public LoadObjEdges()
     {
+        _edges = new Resource<StructuredList<Point>>(Path, TryLoadEdges, allowDisposal: false);
+        _edges.AddDependentSlots(Data);
         Data.UpdateAction += Update;
     }
 
     private void Update(EvaluationContext context)
     {
-        var path = Path.GetValue(context);
-        if (path != _lastFilePath)
-        {
-            if (!TryGetFilePath(path, out var fullPath))
-            {
-                Log.Error($"File not found: {path}", this);
-                return;
-            }
+        Data.Value = _edges.GetValue(context);
+    }
 
-            if (!ObjMesh.TryLoadFromFile(fullPath, out var mesh))
-            {
-                Log.Error($"Failed to extract edge line points from obj {path}", this);
-                return;
-            }
-            
+    private bool TryLoadEdges(FileResource file, StructuredList<Point> currentValue,
+                              out StructuredList<Point> newValue, out string failureReason)
+    {
+        if (ObjMesh.TryLoadFromFile(file.AbsolutePath, out var mesh))
+        {
             var hashSet = new HashSet<uint>();
 
             foreach (var f in mesh.Faces)
@@ -89,10 +85,14 @@ internal sealed class LoadObjEdges : Instance<LoadObjEdges>, IDescriptiveFilenam
                 index++;
             }
 
-            _lastFilePath = path;
+            newValue = _pointList;
+            failureReason = null;
+            return true;
         }
 
-        Data.Value = _pointList;
+        newValue = null;
+        failureReason = $"Failed to extract edge line points from obj {file.AbsolutePath}";
+        return false;
     }
 
     public InputSlot<string> SourcePathSlot => Path;
@@ -100,7 +100,7 @@ internal sealed class LoadObjEdges : Instance<LoadObjEdges>, IDescriptiveFilenam
 
     private readonly StructuredList<Point> _pointList = new(10);
 
-    private string _lastFilePath;
+    private readonly Resource<StructuredList<Point>> _edges;
 
     [Input(Guid = "b6932cbd-e6b6-447b-b416-701326227864")]
     public readonly InputSlot<string> Path = new();

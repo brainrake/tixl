@@ -57,11 +57,20 @@ internal sealed class LoadImage : Instance<LoadImage>, IDescriptiveFilename, ISt
             }
 
             var newResource = ResourceManager.CreateTextureResource(filePath, this);
-            if (newResource.Value != null)
+            var texture = newResource.Value;
+            if (texture == null && !FileResource.TryGetFileResource(filePath, this, out _))
             {
-                _resourcesCache[filePath] = newResource;
+                newResource.Dispose();
+                return;
+            }
                 
-                var currentSrv = SrvManager.GetSrvForTexture(newResource.Value);
+            // Keep watching an existing file even if its first decode failed.
+            _resourcesCache[filePath] = newResource;
+            newResource.AddDependentSlots(Texture);
+            Texture.Value = texture;
+            if (texture != null)
+            {
+                var currentSrv = SrvManager.GetSrvForTexture(texture);
                 if (currentSrv == null || currentSrv.IsDisposed)
                     return;
         
