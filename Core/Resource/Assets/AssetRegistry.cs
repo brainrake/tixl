@@ -1,4 +1,4 @@
-﻿#nullable enable
+﻿﻿#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -625,6 +625,10 @@ public static class AssetRegistry
         var newAsset = AssetLinkFolders.TryGetMountForAbsolutePath(newPath.ToForwardSlashes(), out var mount, out var mountRelativePart)
                            ? RegisterLinkedEntry(info, mount, $"{mount.VirtualDir}/{mountRelativePart}", isDir)
                            : RegisterPackageEntry(info, targetPackage, isDir);
+
+        // A move between projects reaches their separate watchers as a delete and a create, not a rename.
+        if (!isDir && oldAsset.Package != newAsset.Package)
+            FileResource.Retarget(oldAsset, newAsset);
 
         movedAssets[oldAsset.Address] = newAsset;
         return newAsset;

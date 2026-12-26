@@ -32,3 +32,14 @@ then modify and save the same file on disk (e.g. move a vertex or change the mat
 
 **Expected:**
 - The output changes to match the saved file within about a second.
+
+## Step: Saving through a rename
+
+**Action:**
+Repeat the project image step with an editor that writes a temporary file and renames it
+over the original (many image editors and exporters do this), or rename the file in the file
+manager and then edit it at the new name.
+
+**Expected:**
+- The output follows the new contents.
+- After renaming, further saves at the new name still reload the output.

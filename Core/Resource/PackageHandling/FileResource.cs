@@ -53,28 +53,52 @@ public sealed class FileResource: IResource
         FileChanged?.Invoke(this, changeTypes);
     }
     
+    /// <summary>
+    /// Retargets the resource at a moved file. Package moves are re-registered by the AssetRegistry before this
+    /// runs, so the moved asset (with its new id) is adopted; external files are retargeted in place.
+    /// </summary>
     private void ChangeFilePath(string absolutePath)
     {
-        Log.Warning($"FileResource.ChangeFilePath({absolutePath}) currently not implemented.");
-        // TODO: Check
-        // if (!_registered)
-        // {
-        //     AbsolutePath = absolutePath;
-        //     return;
-        // }
-        //
-        // // todo - packages should pre-load resources to manage them themselves? what about resources not owned by a package?
-        // // todo - check to see if owning package has changed
-        // // todo - adjust dependencies if owning package did change
-        //
-        // lock (CollectionLock)
-        // {
-        //     Unregister(this);
-        //     
-        //     AbsolutePath = absolutePath;
-        //     _fileInfo = null;
-        //     Register(this);
-        // }
+        var path = absolutePath.ToForwardSlashes();
+
+        if (AssetRegistry.TryToGetAssetFromFilepath(path, false, out var movedAsset) && movedAsset.Id != Asset.Id)
+        {
+            Retarget(Asset, movedAsset);
+            return;
+        }
+
+        Asset.FullPath = path;
+        Asset.FileSystemInfo = new FileInfo(path);
+        _fileInfo = null;
+    }
+
+    internal static void Retarget(Asset previous, Asset moved)
+    {
+        lock (CollectionLock)
+        {
+            if (!FileResourcesByAssetId.TryGetValue(previous.Id, out var resource))
+                return;
+
+            resource._fileInfo = null;
+            if (previous.Package == moved.Package)
+            {
+                // The watcher already moved the hook within this project.
+                FileResourcesByAssetId.Remove(previous.Id);
+                resource.Asset = moved;
+                FileResourcesByAssetId[moved.Id] = resource;
+                return;
+            }
+
+            Unregister(resource);
+            foreach (var owner in resource._instantiatedResources)
+                (owner.OwningPackage as SymbolPackage)?.RemoveResourceDependencyOn(resource);
+
+            resource.Asset = moved;
+
+            foreach (var owner in resource._instantiatedResources)
+                (owner.OwningPackage as SymbolPackage)?.AddResourceDependencyOn(resource);
+            Register(resource);
+        }
     }
     
     internal void Claim(IResource owner)
