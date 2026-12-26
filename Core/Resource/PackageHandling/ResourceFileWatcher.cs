@@ -1,4 +1,4 @@
-﻿#nullable enable
+﻿﻿#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -18,10 +18,17 @@ namespace T3.Core.Resource;
 /// </summary>
 public sealed class ResourceFileWatcher : IDisposable
 {
-    public ResourceFileWatcher(string watchedFolder)
+    public ResourceFileWatcher(string watchedFolder) : this(watchedFolder, isExternal: false)
     {
-        Directory.CreateDirectory(watchedFolder);
-        _watchedDirectory = Path.GetFullPath(watchedFolder);
+    }
+
+    internal ResourceFileWatcher(string watchedFolder, bool isExternal)
+    {
+        if (!isExternal)
+            Directory.CreateDirectory(watchedFolder);
+
+        _watchedDirectory = Path.GetFullPath(watchedFolder).ToForwardSlashes();
+        _isExternal = isExternal;
 
         // Watch unconditionally (not only while file hooks exist): external changes to the
         // assets folder must keep the AssetRegistry and asset library in sync.
@@ -64,7 +71,10 @@ public sealed class ResourceFileWatcher : IDisposable
     internal bool CanWatch(string absolutePath)
     {
         var path = absolutePath.ToForwardSlashes();
-        var root = _watchedDirectory.ToForwardSlashes();
+        var root = _watchedDirectory;
+        if (_isExternal)
+            return Path.GetDirectoryName(path.AsSpan()).Equals(root, PathComparison);
+
         if (!path.StartsWith(root, PathComparison))
             return false;
 
@@ -78,20 +88,17 @@ public sealed class ResourceFileWatcher : IDisposable
     private static readonly StringComparer PathComparer =
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    /// <returns>True when the hook was registered for this path in this watcher.</returns>
-    internal bool RemoveFileHook(string absolutePathFs, FileWatcherAction onResourceChanged)
+    internal void RemoveFileHook(string absolutePathFs, FileWatcherAction onResourceChanged)
     {
         var key = absolutePathFs.ToForwardSlashes();
-        if (!_fileChangeActions.TryGetValue(key, out var actions))
-            return false;
-
-        if (!actions.Remove(onResourceChanged))
-            return false;
+        if (!_fileChangeActions.TryGetValue(key, out var actions) || !actions.Remove(onResourceChanged))
+            return;
 
         if (actions.Count == 0)
             _fileChangeActions.Remove(key, out _);
 
-        return true;
+        if (_isExternal && _fileChangeActions.IsEmpty)
+            Dispose();
     }
 
     internal void RaiseQueuedFileChanges()
@@ -239,7 +246,7 @@ public sealed class ResourceFileWatcher : IDisposable
     {
         var fsWatcher = new FileSystemWatcher(_watchedDirectory)
                             {
-                                IncludeSubdirectories = true,
+                                IncludeSubdirectories = !_isExternal,
                                 EnableRaisingEvents = true,
                                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName
                             };
@@ -278,6 +285,7 @@ public sealed class ResourceFileWatcher : IDisposable
     private readonly Dictionary<FileKey, FileWatchDetails> _newFileEvents = new();
     private readonly Lock _eventLock = new();
     private readonly string _watchedDirectory;
+    private readonly bool _isExternal;
     private FileSystemWatcher? _fsWatcher;
 
     private readonly ConcurrentDictionary<string, List<FileWatcherAction>> _fileChangeActions = new(PathComparer);

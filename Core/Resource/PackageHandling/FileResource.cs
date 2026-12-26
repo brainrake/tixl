@@ -196,7 +196,9 @@ public sealed class FileResource: IResource
         var path = asset.FullPath;
         if (!string.IsNullOrEmpty(path))
         {
-            resource.ResourcePackage?.FileWatcher?.AddFileHook(path, resource._onResourceChanged);
+            path = Path.GetFullPath(path).ToForwardSlashes();
+            resource._watcher = ResourcePackageManager.GetOrCreateWatcher(path);
+            resource._watcher?.AddFileHook(path, resource._onResourceChanged);
         }
     
         resource._registered = true;
@@ -215,11 +217,8 @@ public sealed class FileResource: IResource
             }
         }
 
-        var path = asset.FullPath.ToForwardSlashes();
-        if (!string.IsNullOrEmpty(path))
-        {
-            resource.ResourcePackage?.FileWatcher?.RemoveFileHook(path, resource._onResourceChanged);
-        }
+        resource._watcher?.RemoveFileHook(Path.GetFullPath(asset.FullPath), resource._onResourceChanged);
+        resource._watcher = null;
     
         resource._registered = false;
     }
@@ -281,6 +280,7 @@ public sealed class FileResource: IResource
     public event EventHandler<WatcherChangeTypes>? FileChanged;
     
     private readonly FileWatcherAction _onResourceChanged;
+    private ResourceFileWatcher? _watcher;
     private bool _registered;
     
     private static readonly Dictionary<Guid, FileResource> FileResourcesByAssetId = new();

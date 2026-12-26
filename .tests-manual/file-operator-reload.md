@@ -43,3 +43,13 @@ manager and then edit it at the new name.
 **Expected:**
 - The output follows the new contents.
 - After renaming, further saves at the new name still reload the output.
+
+## Step: Rewriting a file outside the project
+
+**Action:**
+Save a PNG somewhere outside the project, e.g. your Desktop. Point a second [ui:LoadImage]
+at it, render it, then overwrite that PNG with a different image. Repeat with a PNG in a linked folder.
+
+**Expected:**
+- The output switches to the new image within about a second.
+- The node keeps working after the save; it does not stay stuck on the previous image.

@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.IO;
 using T3.Core.Utils;
 
 namespace T3.Core.Resource;
@@ -45,6 +46,21 @@ public static class ResourcePackageManager
         foreach (var fileWatcher in _dispatchBuffer)
         {
             fileWatcher.RaiseQueuedFileChanges();
+        }
+    }
+
+    internal static ResourceFileWatcher? GetOrCreateWatcher(string absolutePath)
+    {
+        lock (_fileWatchers)
+        {
+            foreach (var watcher in _fileWatchers)
+            {
+                if (watcher.CanWatch(absolutePath))
+                    return watcher;
+            }
+
+            var folder = Path.GetDirectoryName(absolutePath);
+            return Directory.Exists(folder) ? new ResourceFileWatcher(folder, isExternal: true) : null;
         }
     }
 
