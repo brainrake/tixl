@@ -88,6 +88,7 @@ title. Select the input or output node and press `Del`, then `Ctrl+Z`.
 - `Ctrl+Z` restores the node at its original position with all its cables. On [BlendImages], [RadialGradient] stays in the middle.
 - The restored input keeps its value, description, group title and other parameter settings.
 - `Ctrl+Y` removes it again.
+- If the output also feeds rows 2 and 4 of a [BlendImages] in a parent graph, deleting it leaves rows 1 and 3 intact. Undo restores all four in order.
 
 ## Step: Undo/redo reordering inputs
 

@@ -22,11 +22,8 @@ public sealed partial class Symbol
             NeedsTypeUpdate = false;
             UpdateSlotsAndConnectionsForType(out var oldInputDefinitions, out var oldOutputDefinitions);
             
-            if(oldOutputDefinitions.Count == 0 && OutputDefinitions.Count == 0 || _childrenCreatedFromMe.Count == 0)
-            {
-                // if there are no outputs, we can skip the update
+            if (_childrenCreatedFromMe.Count == 0)
                 return true;
-            }
 
             var slotChanges = new SlotChangeInfo(oldInputDefinitions, oldOutputDefinitions, InputDefinitions, OutputDefinitions);
             

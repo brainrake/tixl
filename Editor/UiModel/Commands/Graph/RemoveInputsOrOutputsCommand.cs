@@ -46,6 +46,7 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
         }
 
         _removedConnections.Clear();
+        var connections = _removedConnections[symbolId] = [];
         foreach (var con in symbol.Connections)
         {
             var willBePruned = (con.IsConnectedToSymbolInput && inputIds.Contains(con.SourceSlotId))
@@ -53,7 +54,22 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
             if (!willBePruned)
                 continue;
 
-            _removedConnections.Add(new ConnectionEntry(con, symbol.GetMultiInputIndexFor(con)));
+            connections.Add(new ConnectionEntry(con, symbol.GetMultiInputIndexFor(con)));
+        }
+
+        // Scan each parent once, in wire order, even when several children share this symbol.
+        foreach (var child in symbol.ChildrenCreatedFromMe.Values)
+        {
+            if (child.Parent is not { } parent || _removedConnections.ContainsKey(parent.Id))
+                continue;
+
+            var parentConnections = _removedConnections[parent.Id] = [];
+            foreach (var con in parent.Connections)
+            {
+                if (outputIds.Contains(con.SourceSlotId) && symbol.ChildrenCreatedFromMe.ContainsKey(con.SourceParentOrChildId)
+                    || inputIds.Contains(con.TargetSlotId) && symbol.ChildrenCreatedFromMe.ContainsKey(con.TargetParentOrChildId))
+                    parentConnections.Add(new ConnectionEntry(con, parent.GetMultiInputIndexFor(con)));
+            }
         }
 
         InputsAndOutputs.RemoveInputsAndOutputsFromSymbol(inputIds, outputIds, symbol, removedSlots: _removedSlots);
@@ -74,8 +90,6 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
             || !SymbolUiRegistry.TryGetSymbolUi(symbolId, out symbolUi))
             return;
 
-        var symbol = symbolUi.Symbol;
-
         foreach (var (id, state) in _inputs)
         {
             if (!symbolUi.InputUis.TryGetValue(id, out var input))
@@ -93,18 +107,25 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
         }
 
         // Replay in original order so each saved index is valid, including repeated sources.
-        foreach (var ce in _removedConnections)
+        foreach (var (ownerId, connections) in _removedConnections)
         {
-            symbol.AddConnection(ce.Connection, ce.MultiInputIndex);
-        }
+            if (!SymbolUiRegistry.TryGetSymbolUi(ownerId, out var owner))
+            {
+                Log.Warning($"Can't restore connections - symbol {ownerId} is no longer available.");
+                continue;
+            }
 
-        symbolUi.FlagAsModified();
+            foreach (var entry in connections)
+                owner.Symbol.AddConnection(entry.Connection, entry.MultiInputIndex);
+
+            owner.FlagAsModified();
+        }
     }
 
     private readonly Dictionary<Guid, (JToken Settings, InputValue? DefaultValue)> _inputs = [];
     private readonly Dictionary<Guid, Vector2> _outputs = [];
     private readonly List<InputsAndOutputs.RemovedSlot> _removedSlots = [];
-    private readonly List<ConnectionEntry> _removedConnections = [];
+    private readonly Dictionary<Guid, List<ConnectionEntry>> _removedConnections = [];
 
     private readonly record struct ConnectionEntry(Symbol.Connection Connection, int MultiInputIndex);
 }

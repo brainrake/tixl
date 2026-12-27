@@ -414,19 +414,6 @@ public sealed partial class Symbol : IDisposable, IResource
     private string _lastKnownName;
     private string _lastKnownNamespace;
     
-    private void ReplaceConnection(Connection con)
-    {
-        if(TryGetMultiInputIndexOf(con, out var foundAtConnectionIndex, out _))
-        {
-            Connections.RemoveAt(foundAtConnectionIndex);
-            Connections.Insert(foundAtConnectionIndex, con);
-        }
-        else
-        {
-            Log.Error($"Failed to replace connection {con} in symbol {this}. Connection not found.");
-        }
-    }
-
     internal void ReconnectAll()
     {
         lock (_creationLock)
