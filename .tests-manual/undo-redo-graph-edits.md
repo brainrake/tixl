@@ -85,6 +85,7 @@ wire's input, then press `Ctrl+Z` and `Ctrl+Y`.
 **Expected:**
 - Only the middle row changes. Undo brings back [RadialGradient] and redo restores [NGon].
 - Both [CheckerBoard] wires stay in place.
+- Repeat on the last row. Undo and redo leave the first [CheckerBoard] wire untouched.
 
 ## Step: Undo removing a connected input or output
 
