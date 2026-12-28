@@ -53,10 +53,8 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
         {
             var willBePruned = (con.IsConnectedToSymbolInput && inputIds.Contains(con.SourceSlotId))
                                || (con.IsConnectedToSymbolOutput && outputIds.Contains(con.TargetSlotId));
-            if (!willBePruned)
-                continue;
-
-            internalWires.Add(ConnectionEdit.Capture(symbol, con));
+            if (willBePruned && ConnectionEdit.Capture(symbol, con) is { } wire)
+                internalWires.Add(wire);
         }
 
         // Scan each parent once: one wire can connect two children of this symbol.
@@ -69,9 +67,10 @@ internal sealed class RemoveInputsOrOutputsCommand(Guid symbolId, Guid[] inputId
             var wires = _removedConnections[parent.Id] = [];
             foreach (var con in parent.Connections)
             {
-                if (outputIds.Contains(con.SourceSlotId) && children.ContainsKey(con.SourceParentOrChildId)
-                    || inputIds.Contains(con.TargetSlotId) && children.ContainsKey(con.TargetParentOrChildId))
-                    wires.Add(ConnectionEdit.Capture(parent, con));
+                var willBePruned = outputIds.Contains(con.SourceSlotId) && children.ContainsKey(con.SourceParentOrChildId)
+                                   || inputIds.Contains(con.TargetSlotId) && children.ContainsKey(con.TargetParentOrChildId);
+                if (willBePruned && ConnectionEdit.Capture(parent, con) is { } wire)
+                    wires.Add(wire);
             }
         }
 

@@ -72,6 +72,8 @@ public sealed class ConnectionEditTests
         parent.Connections.AddRange([b, a, b.Clone(), repeated]);
         var first = ConnectionEdit.Capture(parent, a);
         var last = ConnectionEdit.Capture(parent, repeated);
+        Assert.NotNull(first);
+        Assert.NotNull(last);
 
         parent.RemoveConnection(a, 1);
         first.TryAdd(parent);

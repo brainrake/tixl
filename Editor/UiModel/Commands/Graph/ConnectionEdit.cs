@@ -7,8 +7,10 @@ namespace T3.Editor.UiModel.Commands.Graph;
 /// <summary>Tracks one wire through removal and reinsertion, even when other rows move.</summary>
 internal sealed class ConnectionEdit(Symbol.Connection connection, int? insertionIndex)
 {
-    public static ConnectionEdit Capture(Symbol owner, Symbol.Connection wire)
-        => new(wire, owner.GetMultiInputIndexFor(wire)) { _wasMultiInput = owner.IsTargetMultiInput(wire) };
+    public static ConnectionEdit? Capture(Symbol owner, Symbol.Connection wire)
+        => owner.TryGetMultiInputIndexFor(wire, out var index)
+               ? new ConnectionEdit(wire, index) { _wasMultiInput = owner.IsTargetMultiInput(wire) }
+               : null;
 
     public bool TryRemove(Symbol symbol)
     {
