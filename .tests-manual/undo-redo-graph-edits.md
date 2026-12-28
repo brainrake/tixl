@@ -90,14 +90,17 @@ wire's input, then press `Ctrl+Z` and `Ctrl+Y`.
 ## Step: Undo removing a connected input or output
 
 **Action:**
-Take an input or output that has at least one cable attached. Select its node
-and press `Del` to remove it, then press `Ctrl+Z`.
+Take an input or output that has at least one cable attached. For a multi-input
+test, connect a published image input to the first and third rows of [BlendImages]
+with [RadialGradient] in the middle. Give the input a description and a group
+title. Select the input or output node and press `Del`, then `Ctrl+Z`.
 
 **Expected:**
 - The node and its cable(s) disappear on delete.
-- `Ctrl+Z` restores the node **and** re-attaches its previous cable(s).
-- The restored input keeps the value it had before.
+- `Ctrl+Z` restores the node at its original position with all its cables. On [BlendImages], [RadialGradient] stays in the middle.
+- The restored input keeps its value, description, group title and other parameter settings.
 - `Ctrl+Y` removes it again.
+- If the output also feeds rows 2 and 4 of a [BlendImages] in a parent graph, deleting it leaves rows 1 and 3 intact. Undo restores all four in order.
 
 ## Step: Undo/redo reordering inputs
 

@@ -65,6 +65,26 @@ public sealed class ConnectionEditTests
     }
 
     [Fact]
+    public void RestoringPrunedWiresKeepsSurvivingOccurrencesAndTheirOrder()
+    {
+        using var parent = CreateGraph(out var a, out var b);
+        var repeated = a.Clone();
+        parent.Connections.AddRange([b, a, b.Clone(), repeated]);
+        var first = ConnectionEdit.Capture(parent, a);
+        var last = ConnectionEdit.Capture(parent, repeated);
+        Assert.NotNull(first);
+        Assert.NotNull(last);
+
+        parent.RemoveConnection(a, 1);
+        first.TryAdd(parent);
+        last.TryAdd(parent);
+
+        Assert.Equal([b, a, b, repeated], parent.Connections);
+        Assert.Same(a, parent.Connections[1]);
+        Assert.Same(repeated, parent.Connections[3]);
+    }
+
+    [Fact]
     public void UndoDeleteDoesNotDisplaceANewSingleInputOrRestoreARemovedSlot()
     {
         using var graph = CreateGraph(out var a, out var b, multi: false);
