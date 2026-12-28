@@ -96,7 +96,7 @@ internal static class InputSnapper
                 var existing = symbol.Connections.Where(c => c.IsTargetOf(targetParentOrChildId, BestInputMatch.SlotId))
                                      .ElementAtOrDefault(multiInputIndex);
                 if (existing != null)
-                    context.MacroCommand!.AddAndExecCommand(new DeleteConnectionCommand(symbol, existing, multiInputIndex));
+                    context.MacroCommand!.AddAndExecCommand(new DeleteConnectionCommand(symbol, existing));
             }
 
             context.MacroCommand!.AddAndExecCommand(new AddConnectionCommand(context.CompositionInstance.Symbol,

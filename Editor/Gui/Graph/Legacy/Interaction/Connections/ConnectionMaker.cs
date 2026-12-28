@@ -157,7 +157,7 @@ internal static class ConnectionMaker
         if (FindConnectionToInputSlot(parentSymbol, targetUi, inputDef, multiInputIndex, out var existingConnection))
         {
             var newCommand = StartOperation(inProgress, $"Disconnect {targetUi.SymbolChild.ReadableName}.{inputDef.Name}");
-            newCommand.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, existingConnection, multiInputIndex));
+            newCommand.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, existingConnection));
             inProgress.SetTempConnection(new TempConnection(
                                                             sourceParentOrChildId: existingConnection.SourceParentOrChildId,
                                                             sourceSlotId: existingConnection.SourceSlotId,
@@ -201,7 +201,7 @@ internal static class ConnectionMaker
 
         if (existingConnection != null)
         {
-            newCommand.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, existingConnection, 0));
+            newCommand.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, existingConnection));
             inProgress.SetTempConnection(new TempConnection(
                                                             sourceParentOrChildId: existingConnection.SourceParentOrChildId,
                                                             sourceSlotId: existingConnection.SourceSlotId,
@@ -421,7 +421,7 @@ internal static class ConnectionMaker
         if (replacesConnection)
         {
             var connectionToRemove = allConnectionsToSlot[multiInputIndex];
-            var deleteCommand = new DeleteConnectionCommand(symbol, connectionToRemove, multiInputIndex);
+            var deleteCommand = new DeleteConnectionCommand(symbol, connectionToRemove);
 
             inProgressCommand.AddAndExecCommand(deleteCommand);
             foreach (var addCommand in addCommands)
@@ -618,7 +618,7 @@ internal static class ConnectionMaker
                 if (!instance.Parent.Symbol.TryGetMultiInputIndexFor(oldConnection, out var multiInputIndex))
                     continue;
 
-                newCommand.AddAndExecCommand(new DeleteConnectionCommand(instance.Parent.Symbol, oldConnection, multiInputIndex));
+                newCommand.AddAndExecCommand(new DeleteConnectionCommand(instance.Parent.Symbol, oldConnection));
                 connectionList.Add(new TempConnection(
                                                       sourceParentOrChildId: UseDraftChildId,
                                                       sourceSlotId: NotConnectedId,
@@ -754,7 +754,7 @@ internal static class ConnectionMaker
                     if (!instance.Parent.Symbol.TryGetMultiInputIndexFor(oldConnection, out var multiInputIndex))
                         continue;
 
-                    newCommand.AddAndExecCommand(new DeleteConnectionCommand(instance.Parent.Symbol, oldConnection, multiInputIndex));
+                    newCommand.AddAndExecCommand(new DeleteConnectionCommand(instance.Parent.Symbol, oldConnection));
                     connectionList.Add(new TempConnection(
                                                           sourceParentOrChildId: UseDraftChildId,
                                                           sourceSlotId: NotConnectedId,
@@ -800,7 +800,7 @@ internal static class ConnectionMaker
         var inputDef = child.Symbol.InputDefinitions.Single(i => i.Id == connection.TargetSlotId);
 
         AdjustGraphLayoutForNewNode(inProgress.Command, parentSymbol, connection, components.NodeSelection);
-        inProgress.Command.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, connection, multiInputIndex));
+        inProgress.Command.AddAndExecCommand(new DeleteConnectionCommand(parentSymbol, connection));
 
         var connectionList = inProgress.TempConnections;
         connectionList.Clear();
@@ -900,7 +900,7 @@ internal static class ConnectionMaker
             inProgressCommand.AddAndExecCommand(new ModifyCanvasElementsCommand(parentSymbolUi, [childUi], selection));
         }
 
-        inProgressCommand.AddAndExecCommand(new DeleteConnectionCommand(parent.Symbol, oldConnection, multiInputIndex));
+        inProgressCommand.AddAndExecCommand(new DeleteConnectionCommand(parent.Symbol, oldConnection));
         inProgressCommand.AddAndExecCommand(new AddConnectionCommand(parentSymbolUi.Symbol, new Symbol.Connection(oldConnection.SourceParentOrChildId,
                                                                               oldConnection.SourceSlotId,
                                                                               childUi.SymbolChild.Id,
