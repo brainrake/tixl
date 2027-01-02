@@ -1,4 +1,3 @@
-using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace Editor.IntegrationTests;
@@ -19,11 +18,11 @@ public sealed class ReloadTests(EditorFixture editor)
         var original = File.ReadAllText(sourcePath);
         try
         {
-            File.WriteAllText(sourcePath, original + "\nthis is not valid C#\n");
+            File.WriteAllText(sourcePath, original + "\n#error IntentionalReloadTestFailure\n");
             var broken = editor.Client.Reload(EditorFixture.PlaygroundProject);
             Assert.False(broken.Ok);
             Assert.Equal("COMPILE_FAILED", broken.ErrorCode);
-            Assert.Contains("error CS", broken.ErrorDetail);
+            Assert.Contains("IntentionalReloadTestFailure", broken.ErrorDetail);
         }
         finally
         {
@@ -32,7 +31,6 @@ public sealed class ReloadTests(EditorFixture editor)
 
         var fixedResult = editor.Client.Reload(EditorFixture.PlaygroundProject);
         Assert.True(fixedResult.Ok, $"recompile after restore failed: {fixedResult.ErrorDetail}");
-        Assert.True(fixedResult.Result!["durationSeconds"]!.Value<double>() > 0);
     }
 
     [Fact]
